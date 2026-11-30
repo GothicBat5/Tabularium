@@ -42,6 +42,29 @@ public class DataModel
         fireStructure();
     }
 
+    public void loadData(List<String> columnNames, List<List<String>> data)
+    {
+        List<String> names = new ArrayList<>();
+
+        for (int i = 0; i < columnNames.size(); i++)
+        {
+            String name = columnNames.get(i).trim();
+            names.add(name.isEmpty() ? "Column " + (i + 1) : name);
+        }
+
+        columns.setAll(names);
+
+        List<ObservableList<String>> loaded = new ArrayList<>();
+
+        for (List<String> values : data)
+        {
+            loaded.add(createRow(values.toArray(new String[0])));
+        }
+
+        rows.setAll(loaded);
+        fireStructure();
+    }
+
     public void addColumn(String name)
     {
         columns.add(name);
@@ -84,14 +107,7 @@ public class DataModel
 
     public void addRow(String... values)
     {
-        ObservableList<String> row = FXCollections.observableArrayList();
-
-        for (int i = 0; i < columns.size(); i++)
-        {
-            row.add(i < values.length ? values[i] : "");
-        }
-
-        rows.add(row);
+        rows.add(createRow(values));
         fireData();
     }
 
@@ -149,6 +165,19 @@ public class DataModel
         return totals;
     }
 
+    private ObservableList<String> createRow(String[] values)
+    {
+        ObservableList<String> row = FXCollections.observableArrayList();
+
+        for (int i = 0; i < columns.size(); i++)
+        {
+            boolean hasValue = i < values.length && values[i] != null;
+            row.add(hasValue ? values[i] : "");
+        }
+
+        return row;
+    }
+
     private boolean isValidRow(int index)
     {
         return index >= 0 && index < rows.size();
@@ -163,7 +192,8 @@ public class DataModel
     {
         String cleaned = text.trim().replace(",", "");
 
-        try {
+        try
+        {
             double value = Double.parseDouble(cleaned);
             return Double.isFinite(value) ? value : 0;
         }

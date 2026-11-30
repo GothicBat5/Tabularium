@@ -1,6 +1,13 @@
 package systeminteg;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.chart.PieChart;
@@ -8,7 +15,9 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 public class Main extends Application
 {
@@ -17,42 +26,57 @@ public class Main extends Application
     private final ChartPanel chartPanel = new ChartPanel();
     private final PieChart pieChart = new PieChart();
     private final Label totalLabel = new Label();
+    private final Label statusLabel = new Label();
 
     private final ComboBox<ChartPanel.Type> typeBox = new ComboBox<>();
     private final ComboBox<String> labelBox = new ComboBox<>();
     private final ComboBox<String> valueBox = new ComboBox<>();
     private final ComboBox<String> groupBox = new ComboBox<>();
 
+    private final PauseTransition autosaveTimer = new PauseTransition(Duration.millis(600));
+
+    private Stage window;
     private boolean updatingBoxes = false;
 
     @Override
     public void start(Stage stage)
     {
-        loadSampleData();
+        window = stage;
+
+        if (!loadAutosave())
+        {
+            loadSampleData();
+        }
 
         pieChart.setTitle("Distribution");
         pieChart.setAnimated(false);
         pieChart.setPrefHeight(300);
 
-        totalLabel.setStyle("-fx-font-size: 22px;" +
-            "-fx-font-weight: bold;" + "-fx-text-fill: #2563eb;");
+        totalLabel.setStyle("-fx-font-size: 22px;" + "-fx-font-weight: bold;" + "-fx-text-fill: #2563eb;");
+
+        statusLabel.setStyle("-fx-text-fill: #6b7280;");
 
         typeBox.getItems().setAll(ChartPanel.Type.values());
         typeBox.getSelectionModel().select(ChartPanel.Type.BAR);
         typeBox.setOnAction(e -> changeChartType());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox header = new HBox(10, totalLabel, spacer, new Label("Chart:"), typeBox);
-        header.setAlignment(Pos.CENTER_LEFT);
-
         Button newButton = new Button("New");
         newButton.setOnAction(e -> createNewSheet());
 
-        HBox controls = new HBox(10,
-            newButton,
-            new Label("Label:"), labelBox,
+        Button openButton = new Button("Open");
+        openButton.setOnAction(e -> openFromFile());
+
+        Button saveButton = new Button("Save");
+        saveButton.setOnAction(e -> saveToFile());
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        HBox fileBar = new HBox(10, newButton, openButton, saveButton, spacer, new Label("Chart:"), typeBox);
+
+        fileBar.setAlignment(Pos.CENTER_LEFT);
+
+        HBox controls = new HBox(10, new Label("Label:"), labelBox,
             new Label("Value:"), valueBox,
             new Label("Group:"), groupBox);
 
@@ -65,7 +89,7 @@ public class Main extends Application
         EditorPanel editor = new EditorPanel(model);
         VBox.setVgrow(editor, Priority.ALWAYS);
 
-        VBox leftPanel = new VBox(15, header, controls, chartPanel, editor);
+        VBox leftPanel = new VBox(12, fileBar, totalLabel, controls, chartPanel, editor, statusLabel);
         VBox rightPanel = new VBox(15, pieChart);
 
         leftPanel.setPrefWidth(650);
@@ -81,7 +105,12 @@ public class Main extends Application
         model.addStructureListener(this::refreshBoxes);
         model.addDataListener(this::refreshCharts);
 
-        Scene scene = new Scene(dashboard, 1050, 780);
+        autosaveTimer.setOnFinished(e -> autosave());
+        model.addDataListener(autosaveTimer::playFromStart);
+
+        stage.setOnCloseRequest(e -> autosave());
+
+        Scene scene = new Scene(dashboard, 1050, 820);
 
         stage.setTitle("VisualData");
         stage.setScene(scene);
@@ -112,6 +141,150 @@ public class Main extends Application
         }
     }
 
+    private boolean loadAutosave()
+    {
+        Path path = CsvStorage.getAutosavePath();
+
+        if (!Files.exists(path))
+        {
+            return false;
+        }
+
+        try {
+            CsvStorage.load(model, path);
+            return true;
+        }
+        catch (IOException e)
+        {
+            return false;
+        }
+    }
+
+    private void autosave()
+    {
+        try {
+            CsvStorage.save(model, CsvStorage.getAutosavePath());
+            showStatus("Autosaved at " + currentTime());
+        }
+        catch (IOException e)
+        {
+            showStatus("Autosave failed: " + e.getMessage());
+        }
+    }
+
+    private void saveToFile()
+    {
+        FileChooser chooser = createFileChooser("Save Sheet");
+        chooser.setInitialFileName("sheet.csv");
+
+        File file = chooser.showSaveDialog(window);
+
+        if (file == null)
+        {
+            return;
+        }
+
+        if (!file.getName().toLowerCase().endsWith(".csv"))
+        {
+            file = new File(file.getPath() + ".csv");
+        }
+
+        try {
+            CsvStorage.save(model, file.toPath());
+            showStatus("Saved to " + file.getName());
+        }
+        catch (IOException e)
+        {
+            showError("Could not save the file.", e.getMessage());
+        }
+    }
+
+    private void openFromFile()
+    {
+        if (!confirmDiscard("Replace the current data with the opened file?"))
+        {
+            return;
+        }
+
+        File file = createFileChooser("Open Sheet").showOpenDialog(window);
+
+        if (file == null)
+        {
+            return;
+        }
+
+        try {
+            CsvStorage.load(model, file.toPath());
+            showStatus("Opened " + file.getName());
+        }
+        catch (IOException e)
+        {
+            showError("Could not open the file.", e.getMessage());
+        }
+    }
+
+    private FileChooser createFileChooser(String title)
+    {
+        FileChooser chooser = new FileChooser();
+
+        chooser.setTitle(title);
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV files", "*.csv"));
+
+        return chooser;
+    }
+
+    private void createNewSheet()
+    {
+        if (!confirmDiscard("Discard the current data and start a blank sheet?"))
+        {
+            return;
+        }
+
+        clearBoxSelections();
+        model.newSheet("Name", "Category", "Quantity");
+        model.addRow();
+    }
+
+    private boolean confirmDiscard(String message)
+    {
+        if (model.getRows().isEmpty())
+        {
+            return true;
+        }
+
+        Alert alert = new Alert(
+            Alert.AlertType.CONFIRMATION,
+            message,
+            ButtonType.OK,
+            ButtonType.CANCEL);
+
+        alert.setTitle("Please Confirm");
+        alert.setHeaderText(null);
+
+        return alert.showAndWait()
+            .filter(button -> button == ButtonType.OK)
+            .isPresent();
+    }
+
+    private void showError(String title, String message)
+    {
+        Alert alert = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
+
+        alert.setTitle("Error");
+        alert.setHeaderText(title);
+        alert.showAndWait();
+    }
+
+    private void showStatus(String text)
+    {
+        statusLabel.setText(text);
+    }
+
+    private String currentTime()
+    {
+        return LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+    }
+
     private void changeChartType()
     {
         ChartPanel.Type type = typeBox.getValue();
@@ -120,34 +293,6 @@ public class Main extends Application
         {
             chartPanel.setType(type);
         }
-    }
-
-    private void createNewSheet()
-    {
-        if (!model.getRows().isEmpty())
-        {
-            Alert alert = new Alert(
-                Alert.AlertType.CONFIRMATION,
-                "Discard the current data and start a blank sheet?",
-                ButtonType.OK,
-                ButtonType.CANCEL);
-
-            alert.setTitle("New Sheet");
-            alert.setHeaderText(null);
-
-            boolean confirmed = alert.showAndWait()
-                .filter(button -> button == ButtonType.OK)
-                .isPresent();
-
-            if (!confirmed)
-            {
-                return;
-            }
-        }
-
-        clearBoxSelections();
-        model.newSheet("Name", "Category", "Quantity");
-        model.addRow();
     }
 
     private void clearBoxSelections()
