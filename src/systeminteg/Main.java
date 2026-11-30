@@ -21,6 +21,8 @@ import javafx.util.Duration;
 
 public class Main extends Application
 {
+    private static final int DEFAULT_VALUE_COLUMN = 2;
+
     private final DataModel model = new DataModel();
 
     private final ChartPanel chartPanel = new ChartPanel();
@@ -29,14 +31,12 @@ public class Main extends Application
     private final Label statusLabel = new Label();
 
     private final ComboBox<ChartPanel.Type> typeBox = new ComboBox<>();
-    private final ComboBox<String> labelBox = new ComboBox<>();
     private final ComboBox<String> valueBox = new ComboBox<>();
-    private final ComboBox<String> groupBox = new ComboBox<>();
 
     private final PauseTransition autosaveTimer = new PauseTransition(Duration.millis(600));
 
     private Stage window;
-    private boolean updatingBoxes = false;
+    private boolean updatingBox = false;
 
     @Override
     public void start(Stage stage)
@@ -60,6 +60,8 @@ public class Main extends Application
         typeBox.getSelectionModel().select(ChartPanel.Type.BAR);
         typeBox.setOnAction(e -> changeChartType());
 
+        valueBox.setOnAction(e -> refreshCharts());
+
         Button newButton = new Button("New");
         newButton.setOnAction(e -> createNewSheet());
 
@@ -69,27 +71,18 @@ public class Main extends Application
         Button saveButton = new Button("Save");
         saveButton.setOnAction(e -> saveToFile());
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox fileBar = new HBox(10, newButton, openButton, saveButton, spacer, new Label("Chart:"), typeBox);
+        HBox fileBar = new HBox(10, newButton, openButton, saveButton, createSpacer(), new Label("Chart:"), typeBox);
 
         fileBar.setAlignment(Pos.CENTER_LEFT);
 
-        HBox controls = new HBox(10, new Label("Label:"), labelBox,
-            new Label("Value:"), valueBox,
-            new Label("Group:"), groupBox);
+        HBox valueBar = new HBox(10, totalLabel, createSpacer(), new Label("Value:"), valueBox);
 
-        controls.setAlignment(Pos.CENTER_LEFT);
-
-        labelBox.setOnAction(e -> refreshCharts());
-        valueBox.setOnAction(e -> refreshCharts());
-        groupBox.setOnAction(e -> refreshCharts());
+        valueBar.setAlignment(Pos.CENTER_LEFT);
 
         EditorPanel editor = new EditorPanel(model);
         VBox.setVgrow(editor, Priority.ALWAYS);
 
-        VBox leftPanel = new VBox(12, fileBar, totalLabel, controls, chartPanel, editor, statusLabel);
+        VBox leftPanel = new VBox(12, fileBar, valueBar, chartPanel, editor, statusLabel);
         VBox rightPanel = new VBox(15, pieChart);
 
         leftPanel.setPrefWidth(650);
@@ -101,8 +94,8 @@ public class Main extends Application
         dashboard.setAlignment(Pos.TOP_CENTER);
         dashboard.setStyle("-fx-background-color: #f4f6f9;");
 
-        refreshBoxes();
-        model.addStructureListener(this::refreshBoxes);
+        refreshValueBox();
+        model.addStructureListener(this::refreshValueBox);
         model.addDataListener(this::refreshCharts);
 
         autosaveTimer.setOnFinished(e -> autosave());
@@ -110,11 +103,21 @@ public class Main extends Application
 
         stage.setOnCloseRequest(e -> autosave());
 
-        Scene scene = new Scene(dashboard, 1050, 820);
+        Scene scene = new Scene(dashboard, 980, 750);
 
         stage.setTitle("VisualData");
         stage.setScene(scene);
+        stage.setResizable(false);
+        stage.sizeToScene();
         stage.show();
+    }
+
+    private Region createSpacer()
+    {
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        return spacer;
     }
 
     private void loadSampleData()
@@ -240,7 +243,10 @@ public class Main extends Application
             return;
         }
 
-        clearBoxSelections();
+        updatingBox = true;
+        valueBox.getSelectionModel().clearSelection();
+        updatingBox = false;
+
         model.newSheet("Name", "Category", "Quantity");
         model.addRow();
     }
@@ -252,18 +258,13 @@ public class Main extends Application
             return true;
         }
 
-        Alert alert = new Alert(
-            Alert.AlertType.CONFIRMATION,
-            message,
-            ButtonType.OK,
-            ButtonType.CANCEL);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, message,
+            ButtonType.OK, ButtonType.CANCEL);
 
         alert.setTitle("Please Confirm");
         alert.setHeaderText(null);
 
-        return alert.showAndWait()
-            .filter(button -> button == ButtonType.OK)
-            .isPresent();
+        return alert.showAndWait().filter(button -> button == ButtonType.OK).isPresent();
     }
 
     private void showError(String title, String message)
@@ -295,76 +296,54 @@ public class Main extends Application
         }
     }
 
-    private void clearBoxSelections()
+    private void refreshValueBox()
     {
-        updatingBoxes = true;
+        updatingBox = true;
 
-        labelBox.getSelectionModel().clearSelection();
-        valueBox.getSelectionModel().clearSelection();
-        groupBox.getSelectionModel().clearSelection();
-
-        updatingBoxes = false;
-    }
-
-    private void refreshBoxes()
-    {
-        updatingBoxes = true;
-
-        fillBox(labelBox, 0);
-        fillBox(valueBox, 2);
-        fillBox(groupBox, 1);
-
-        updatingBoxes = false;
-    }
-
-    private void fillBox(ComboBox<String> box, int defaultIndex)
-    {
-        int previous = box.getSelectionModel().getSelectedIndex();
+        int previous = valueBox.getSelectionModel().getSelectedIndex();
         int size = model.getColumns().size();
 
-        box.getItems().setAll(model.getColumns());
+        valueBox.getItems().setAll(model.getColumns());
 
         if (previous >= 0 && previous < size)
         {
-            box.getSelectionModel().select(previous);
+            valueBox.getSelectionModel().select(previous);
         }
-        else
-        {
-            box.getSelectionModel().select(Math.min(defaultIndex, size - 1));
+        else {
+            valueBox.getSelectionModel().select(Math.min(DEFAULT_VALUE_COLUMN, size - 1));
         }
+
+        updatingBox = false;
     }
 
     private void refreshCharts()
     {
-        if (updatingBoxes)
+        if (updatingBox)
         {
             return;
         }
 
-        int labelCol = labelBox.getSelectionModel().getSelectedIndex();
         int valueCol = valueBox.getSelectionModel().getSelectedIndex();
-        int groupCol = groupBox.getSelectionModel().getSelectedIndex();
 
-        if (labelCol < 0 || valueCol < 0 || groupCol < 0)
+        if (valueCol < 0)
         {
             return;
         }
 
-        Map<String, Double> barTotals = model.getGroupTotals(labelCol, valueCol);
-        Map<String, Double> pieTotals = model.getGroupTotals(groupCol, valueCol);
+        Map<String, Double> values = model.getValuesByLabel(valueCol);
         double total = model.getTotal(valueCol);
 
-        chartPanel.update(barTotals, labelBox.getValue(), valueBox.getValue());
-        updatePieChart(pieTotals);
+        chartPanel.update(values, model.getColumns().get(0), valueBox.getValue());
+        updatePieChart(values);
 
         totalLabel.setText("Total " + valueBox.getValue() + ": " + format(total));
     }
 
-    private void updatePieChart(Map<String, Double> totals)
+    private void updatePieChart(Map<String, Double> values)
     {
         pieChart.getData().clear();
 
-        for (Map.Entry<String, Double> entry : totals.entrySet())
+        for (Map.Entry<String, Double> entry : values.entrySet())
         {
             if (entry.getValue() > 0)
             {

@@ -6,8 +6,10 @@ import javafx.collections.FXCollections;
 import javafx.scene.chart.AreaChart;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.CategoryAxis;
+import javafx.scene.chart.Chart;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.ScatterChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.layout.StackPane;
 
@@ -16,8 +18,10 @@ public class ChartPanel extends StackPane
     public enum Type
     {
         BAR("Bar"),
+        HORIZONTAL("Horizontal Bar"),
         LINE("Line"),
-        AREA("Area");
+        AREA("Area"),
+        SCATTER("Scatter");
 
         private final String label;
 
@@ -60,38 +64,23 @@ public class ChartPanel extends StackPane
 
     private void render()
     {
-        CategoryAxis xAxis = new CategoryAxis();
-        xAxis.setAutoRanging(false);
-        xAxis.setCategories(FXCollections.observableArrayList(totals.keySet()));
-        xAxis.setLabel(xLabel);
-
-        NumberAxis yAxis = new NumberAxis();
-        yAxis.setLabel(yLabel);
-
-        XYChart<String, Number> chart = createChart(xAxis, yAxis);
+        Chart chart = type == Type.HORIZONTAL ? createHorizontalChart() : createVerticalChart();
 
         chart.setTitle("Data Overview");
         chart.setLegendVisible(false);
         chart.setAnimated(false);
-        chart.getData().add(buildSeries());
 
         getChildren().setAll(chart);
     }
 
-    private XYChart<String, Number> createChart(CategoryAxis xAxis, NumberAxis yAxis)
+    private XYChart<String, Number> createVerticalChart()
     {
-        switch (type)
-        {
-            case LINE: return new LineChart<>(xAxis, yAxis);
+        CategoryAxis xAxis = createCategoryAxis();
 
-            case AREA: return new AreaChart<>(xAxis, yAxis);
+        NumberAxis yAxis = new NumberAxis();
+        yAxis.setLabel(yLabel);
 
-            default: return new BarChart<>(xAxis, yAxis);
-        }
-    }
-
-    private XYChart.Series<String, Number> buildSeries()
-    {
+        XYChart<String, Number> chart = newVerticalChart(xAxis, yAxis);
         XYChart.Series<String, Number> series = new XYChart.Series<>();
 
         for (Map.Entry<String, Double> entry : totals.entrySet())
@@ -99,6 +88,53 @@ public class ChartPanel extends StackPane
             series.getData().add(new XYChart.Data<>(entry.getKey(), entry.getValue()));
         }
 
-        return series;
+        chart.getData().add(series);
+
+        return chart;
+    }
+
+    private XYChart<String, Number> newVerticalChart(CategoryAxis xAxis, NumberAxis yAxis)
+    {
+        switch (type)
+        {
+            case LINE: return new LineChart<>(xAxis, yAxis);
+
+            case AREA: return new AreaChart<>(xAxis, yAxis);
+
+            case SCATTER: return new ScatterChart<>(xAxis, yAxis);
+
+            default: return new BarChart<>(xAxis, yAxis);
+        }
+    }
+
+    private BarChart<Number, String> createHorizontalChart()
+    {
+        CategoryAxis categoryAxis = createCategoryAxis();
+
+        NumberAxis valueAxis = new NumberAxis();
+        valueAxis.setLabel(yLabel);
+
+        BarChart<Number, String> chart = new BarChart<>(valueAxis, categoryAxis);
+        XYChart.Series<Number, String> series = new XYChart.Series<>();
+
+        for (Map.Entry<String, Double> entry : totals.entrySet())
+        {
+            series.getData().add(new XYChart.Data<>(entry.getValue(), entry.getKey()));
+        }
+
+        chart.getData().add(series);
+
+        return chart;
+    }
+
+    private CategoryAxis createCategoryAxis()
+    {
+        CategoryAxis axis = new CategoryAxis();
+
+        axis.setAutoRanging(false);
+        axis.setCategories(FXCollections.observableArrayList(totals.keySet()));
+        axis.setLabel(xLabel);
+
+        return axis;
     }
 }

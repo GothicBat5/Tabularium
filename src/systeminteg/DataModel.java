@@ -145,24 +145,34 @@ public class DataModel
         return total;
     }
 
-    public Map<String, Double> getGroupTotals(int groupColumn, int valueColumn)
+    public Map<String, Double> getValuesByLabel(int valueColumn)
     {
-        Map<String, Double> totals = new LinkedHashMap<>();
+        Map<String, Double> values = new LinkedHashMap<>();
 
-        for (ObservableList<String> row : rows)
+        for (int i = 0; i < rows.size(); i++)
         {
-            String key = row.get(groupColumn).trim();
+            ObservableList<String> row = rows.get(i);
 
-            if (key.isEmpty())
+            String label = row.get(0).trim();
+
+            if (label.isEmpty())
             {
-                key = "(empty)";
+                label = "Row " + (i + 1);
             }
 
-            double value = parseNumber(row.get(valueColumn));
-            totals.merge(key, value, Double::sum);
+            String unique = label;
+            int suffix = 1;
+
+            while (values.containsKey(unique))
+            {
+                suffix++;
+                unique = label + " (" + suffix + ")";
+            }
+
+            values.put(unique, parseNumber(row.get(valueColumn)));
         }
 
-        return totals;
+        return values;
     }
 
     private ObservableList<String> createRow(String[] values)
@@ -172,6 +182,7 @@ public class DataModel
         for (int i = 0; i < columns.size(); i++)
         {
             boolean hasValue = i < values.length && values[i] != null;
+            
             row.add(hasValue ? values[i] : "");
         }
 
@@ -192,8 +203,7 @@ public class DataModel
     {
         String cleaned = text.trim().replace(",", "");
 
-        try
-        {
+        try {
             double value = Double.parseDouble(cleaned);
             return Double.isFinite(value) ? value : 0;
         }
