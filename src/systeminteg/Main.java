@@ -21,6 +21,26 @@ import javafx.util.Duration;
 
 public class Main extends Application
 {
+    private enum ViewMode
+    {
+        AUTO("Auto"),
+        NUMBERS("Numbers"),
+        COUNTS("Counts");
+
+        private final String label;
+
+        ViewMode(String label)
+        {
+            this.label = label;
+        }
+
+        @Override
+        public String toString()
+        {
+            return label;
+        }
+    }
+
     private static final int DEFAULT_VALUE_COLUMN = 2;
 
     private final DataModel model = new DataModel();
@@ -28,10 +48,12 @@ public class Main extends Application
     private final ChartPanel chartPanel = new ChartPanel();
     private final PieChart pieChart = new PieChart();
     private final Label totalLabel = new Label();
+    private final Label hintLabel = new Label();
     private final Label statusLabel = new Label();
 
     private final ComboBox<ChartPanel.Type> typeBox = new ComboBox<>();
     private final ComboBox<String> valueBox = new ComboBox<>();
+    private final ComboBox<ViewMode> modeBox = new ComboBox<>();
 
     private final PauseTransition autosaveTimer = new PauseTransition(Duration.millis(600));
 
@@ -48,17 +70,21 @@ public class Main extends Application
             loadSampleData();
         }
 
-        pieChart.setTitle("Distribution");
         pieChart.setAnimated(false);
         pieChart.setPrefHeight(300);
 
         totalLabel.setStyle("-fx-font-size: 22px;" + "-fx-font-weight: bold;" + "-fx-text-fill: #2563eb;");
 
+        hintLabel.setStyle("-fx-text-fill: #6b7280;");
         statusLabel.setStyle("-fx-text-fill: #6b7280;");
 
         typeBox.getItems().setAll(ChartPanel.Type.values());
         typeBox.getSelectionModel().select(ChartPanel.Type.BAR);
         typeBox.setOnAction(e -> changeChartType());
+
+        modeBox.getItems().setAll(ViewMode.values());
+        modeBox.getSelectionModel().select(ViewMode.AUTO);
+        modeBox.setOnAction(e -> refreshCharts());
 
         valueBox.setOnAction(e -> refreshCharts());
 
@@ -75,7 +101,9 @@ public class Main extends Application
 
         fileBar.setAlignment(Pos.CENTER_LEFT);
 
-        HBox valueBar = new HBox(10, totalLabel, createSpacer(), new Label("Value:"), valueBox);
+        VBox titleBox = new VBox(2, totalLabel, hintLabel);
+
+        HBox valueBar = new HBox(10, titleBox, createSpacer(), new Label("Value:"), valueBox, new Label("As:"), modeBox);
 
         valueBar.setAlignment(Pos.CENTER_LEFT);
 
@@ -103,7 +131,7 @@ public class Main extends Application
 
         stage.setOnCloseRequest(e -> autosave());
 
-        Scene scene = new Scene(dashboard, 980, 750);
+        Scene scene = new Scene(dashboard, 1050, 820);
 
         stage.setTitle("VisualData");
         stage.setScene(scene);
@@ -258,8 +286,7 @@ public class Main extends Application
             return true;
         }
 
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, message,
-            ButtonType.OK, ButtonType.CANCEL);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, message, ButtonType.OK, ButtonType.CANCEL);
 
         alert.setTitle("Please Confirm");
         alert.setHeaderText(null);
@@ -323,24 +350,82 @@ public class Main extends Application
             return;
         }
 
-        int valueCol = valueBox.getSelectionModel().getSelectedIndex();
+        int column = valueBox.getSelectionModel().getSelectedIndex();
 
-        if (valueCol < 0)
+        if (column < 0)
         {
             return;
         }
 
-        Map<String, Double> values = model.getValuesByLabel(valueCol);
-        double total = model.getTotal(valueCol);
-
-        chartPanel.update(values, model.getColumns().get(0), valueBox.getValue());
-        updatePieChart(values);
-
-        totalLabel.setText("Total " + valueBox.getValue() + ": " + format(total));
+        if (showAsNumbers(column))
+        {
+            showNumbers(column);
+        }
+        else {
+            showCounts(column);
+        }
     }
 
-    private void updatePieChart(Map<String, Double> values)
+    private boolean showAsNumbers(int column)
     {
+        switch (modeBox.getValue())
+        {
+            case NUMBERS: return true;
+
+            case COUNTS: return false;
+
+            default: return model.getColumnKind(column) == DataModel.ColumnKind.NUMBER;
+        }
+    }
+
+    private void showNumbers(int column)
+    {
+        String name = valueBox.getValue();
+        Map<String, Double> values = model.getValuesByLabel(column);
+        int skipped = model.countNonNumbers(column);
+
+        chartPanel.update(values, model.getColumns().get(0), name);
+        updatePieChart(values, name);
+
+        totalLabel.setText("Total " + name + ": " + format(model.getTotal(column)));
+
+        String hint = "One value per row";
+
+        if (skipped > 0)
+        {
+            String cells = skipped == 1 ? "1 cell isn't a number" : skipped + " cells aren't numbers";
+            hint += " · " + cells + ", counted as 0";
+        }
+
+        hintLabel.setText(hint);
+    }
+
+    private void showCounts(int column)
+    {
+        String name = valueBox.getValue();
+        Map<String, Double> counts = model.getCounts(column);
+
+        int filled = 0;
+
+        for (double count : counts.values())
+        {
+            filled += (int) count;
+        }
+
+        chartPanel.update(counts, name, "Count");
+        updatePieChart(counts, name);
+
+        totalLabel.setText(name + ": " + pluralize(counts.size(), "unique value"));
+
+        String prefix = modeBox.getValue() == ViewMode.AUTO ? "Text column · " : "";
+        String filledText = pluralize(filled, "filled cell");
+
+        hintLabel.setText(prefix + "counting how often each value appears (" + filledText + ")");
+    }
+
+    private void updatePieChart(Map<String, Double> values, String name)
+    {
+        pieChart.setTitle("Share of " + name);
         pieChart.getData().clear();
 
         for (Map.Entry<String, Double> entry : values.entrySet())
@@ -350,6 +435,11 @@ public class Main extends Application
                 pieChart.getData().add(new PieChart.Data(entry.getKey(), entry.getValue()));
             }
         }
+    }
+
+    private String pluralize(int count, String word)
+    {
+        return count + " " + word + (count == 1 ? "" : "s");
     }
 
     private String format(double value)

@@ -66,21 +66,26 @@ public class ChartPanel extends StackPane
     {
         Chart chart = type == Type.HORIZONTAL ? createHorizontalChart() : createVerticalChart();
 
-        chart.setTitle("Data Overview");
+        chart.setTitle(buildTitle());
         chart.setLegendVisible(false);
         chart.setAnimated(false);
 
         getChildren().setAll(chart);
     }
 
+    private String buildTitle()
+    {
+        if (xLabel.isEmpty() || yLabel.isEmpty())
+        {
+            return "Data Overview";
+        }
+
+        return yLabel + " by " + xLabel;
+    }
+
     private XYChart<String, Number> createVerticalChart()
     {
-        CategoryAxis xAxis = createCategoryAxis();
-
-        NumberAxis yAxis = new NumberAxis();
-        yAxis.setLabel(yLabel);
-
-        XYChart<String, Number> chart = newVerticalChart(xAxis, yAxis);
+        XYChart<String, Number> chart = newVerticalChart(createCategoryAxis(), createValueAxis());
         XYChart.Series<String, Number> series = new XYChart.Series<>();
 
         for (Map.Entry<String, Double> entry : totals.entrySet())
@@ -109,12 +114,7 @@ public class ChartPanel extends StackPane
 
     private BarChart<Number, String> createHorizontalChart()
     {
-        CategoryAxis categoryAxis = createCategoryAxis();
-
-        NumberAxis valueAxis = new NumberAxis();
-        valueAxis.setLabel(yLabel);
-
-        BarChart<Number, String> chart = new BarChart<>(valueAxis, categoryAxis);
+        BarChart<Number, String> chart = new BarChart<>(createValueAxis(), createCategoryAxis());
         XYChart.Series<Number, String> series = new XYChart.Series<>();
 
         for (Map.Entry<String, Double> entry : totals.entrySet())
@@ -136,5 +136,41 @@ public class ChartPanel extends StackPane
         axis.setLabel(xLabel);
 
         return axis;
+    }
+
+    private NumberAxis createValueAxis()
+    {
+        NumberAxis axis = new NumberAxis();
+        axis.setLabel(yLabel);
+
+        if (isSmallWholeData())
+        {
+            double max = 0;
+
+            for (double value : totals.values())
+            {
+                max = Math.max(max, value);
+            }
+
+            axis.setAutoRanging(false);
+            axis.setLowerBound(0);
+            axis.setUpperBound(max + 1);
+            axis.setTickUnit(1);
+        }
+
+        return axis;
+    }
+
+    private boolean isSmallWholeData()
+    {
+        for (double value : totals.values())
+        {
+            if (value < 0 || value > 10 || value != Math.floor(value))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

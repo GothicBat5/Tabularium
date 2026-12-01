@@ -1,6 +1,7 @@
 package systeminteg;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +10,12 @@ import javafx.collections.ObservableList;
 
 public class DataModel
 {
+    public enum ColumnKind
+    {
+        NUMBER,
+        TEXT
+    }
+
     private final ObservableList<String> columns = FXCollections.observableArrayList();
     private final ObservableList<ObservableList<String>> rows = FXCollections.observableArrayList();
 
@@ -133,6 +140,50 @@ public class DataModel
         fireData();
     }
 
+    public ColumnKind getColumnKind(int column)
+    {
+        int filled = 0;
+        int numbers = 0;
+
+        for (ObservableList<String> row : rows)
+        {
+            String text = row.get(column).trim();
+
+            if (text.isEmpty())
+            {
+                continue;
+            }
+
+            filled++;
+
+            if (toNumber(text) != null)
+            {
+                numbers++;
+            }
+        }
+
+        boolean mostlyNumbers = filled > 0 && numbers * 2 >= filled;
+
+        return mostlyNumbers ? ColumnKind.NUMBER : ColumnKind.TEXT;
+    }
+
+    public int countNonNumbers(int column)
+    {
+        int count = 0;
+
+        for (ObservableList<String> row : rows)
+        {
+            String text = row.get(column).trim();
+
+            if (!text.isEmpty() && toNumber(text) == null)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     public double getTotal(int valueColumn)
     {
         double total = 0;
@@ -175,6 +226,27 @@ public class DataModel
         return values;
     }
 
+    public Map<String, Double> getCounts(int column)
+    {
+        Map<String, Double> counts = new LinkedHashMap<>();
+        Map<String, String> displayNames = new HashMap<>();
+
+        for (ObservableList<String> row : rows)
+        {
+            String text = row.get(column).trim();
+
+            if (text.isEmpty())
+            {
+                continue;
+            }
+
+            String name = displayNames.computeIfAbsent(text.toLowerCase(), key -> text);
+            counts.merge(name, 1.0, Double::sum);
+        }
+
+        return counts;
+    }
+
     private ObservableList<String> createRow(String[] values)
     {
         ObservableList<String> row = FXCollections.observableArrayList();
@@ -182,7 +254,6 @@ public class DataModel
         for (int i = 0; i < columns.size(); i++)
         {
             boolean hasValue = i < values.length && values[i] != null;
-            
             row.add(hasValue ? values[i] : "");
         }
 
@@ -199,18 +270,24 @@ public class DataModel
         return index >= 0 && index < columns.size();
     }
 
-    private double parseNumber(String text)
+    private Double toNumber(String text)
     {
         String cleaned = text.trim().replace(",", "");
 
         try {
             double value = Double.parseDouble(cleaned);
-            return Double.isFinite(value) ? value : 0;
+            return Double.isFinite(value) ? value : null;
         }
         catch (NumberFormatException e)
         {
-            return 0;
+            return null;
         }
+    }
+
+    private double parseNumber(String text)
+    {
+        Double value = toNumber(text);
+        return value == null ? 0 : value;
     }
 
     private void fireStructure()
