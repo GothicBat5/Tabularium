@@ -22,15 +22,6 @@ It's a desktop **visual database simulator** that shows how data is organized, s
 
 ---
 
-## 2 Two Goals, One Project
-
-| | Goal | What it means |
-|:-:|---|---|
-| 🛠️ | **Practical Application** | A visual environment for representing and managing database-related information, including records and quantity tracking. |
-| 📚 | **Learning Experience** | A hands-on exploration of JavaFX: layouts, components, event handling, window management, and visual customization. |
-
----
-
 ##  Tech Stack
 
 | Technology | Role |
@@ -38,31 +29,6 @@ It's a desktop **visual database simulator** that shows how data is organized, s
 | ☕ **Java** | Core programming language |
 | 🎨 **JavaFX** | GUI and visual components |
 | 🌑 **Eclipse IDE** | Development environment |
-
----
-
-## Project Structure
-
-The project currently lives in a single package:
-
-```java
-package systeminteg;
-```
-
-As it grows, expect the code to split into clearer layers:
-
-```mermaid
-flowchart LR
-    A[🖥️ UI / Views] --> B[⚙️ Application Logic]
-    B --> C[📦 Data Models]
-    B --> D[🧩 Utilities]
-    style A fill:#d4af37,stroke:#3b2a14,color:#000
-    style B fill:#8c6a2f,stroke:#3b2a14,color:#fff
-    style C fill:#3b2a14,stroke:#d4af37,color:#fff
-    style D fill:#3b2a14,stroke:#d4af37,color:#fff
-```
-
-> 💡 Additional packages may be introduced as development progresses to separate application logic, data models, utilities, and visual components.
 
 ---
 
@@ -82,18 +48,4 @@ flowchart LR
 ## Project Status
 
 > [!NOTE]
-> **Currently under development.** Expect rough edges, moving parts, and the occasional unfinished scroll.
-
-<details>
-<br/>
-
-<summary><b> A secret from the archive</b></summary>
-
-<br/>
-"
-
-> *Tabularium: where the Republic kept its memory.*
-
-Now you know why this project has its name. ⚖️
-
-</details>
+> **Currently under development.** Expect rough edges.
