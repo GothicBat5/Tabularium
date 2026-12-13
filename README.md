@@ -2,10 +2,6 @@
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:3b2a14,50:8c6a2f,100:d4af37&height=200&section=header&text=TABULARIUM&fontSize=64&fontColor=fff8e1&fontAlignY=38&desc=A%20Visual%20Database%20Simulator&descSize=20&descAlignY=60" alt="Tabularium banner" />
 
-<a href="https://git.io/typing-svg">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&pause=1200&color=D4AF37&center=true&vCenter=true&width=520&lines=Where+data+becomes+a+living+archive.;Records.+Quantities.+Order.;Built+with+Java+%26+JavaFX.;Scripta+manent%2C+verba+volant." alt="Typing animation" />
-</a>
-
 <br/>
 
 ![Java](https://img.shields.io/badge/Java-25-b07219?style=for-the-badge&logo=openjdk&logoColor=white)
@@ -85,31 +81,16 @@ flowchart LR
 
 ## Project Status
 
-> [!WARNING]
+> [!NOTE]
 > **Currently under development.** Expect rough edges, moving parts, and the occasional unfinished scroll.
 
 <details>
-<summary><b>🔍 Peek at the build progress</b></summary>
-
 <br/>
 
-- [x] Project initialized in Eclipse with JavaFX
-- [x] Base package (`systeminteg`) set up
-- [ ] Core record and quantity views
-- [ ] Interactive add / edit / remove actions
-- [ ] Visual polish and theming
-- [ ] Further package separation (models, utils, views)
-
-*Edit this checklist to match your real progress.*
-
-</details>
-
-<details>
 <summary><b> A secret from the archive</b></summary>
 
 <br/>
-
-The Roman **Tabularium** stood on the Capitoline Hill, overlooking the Forum. It stored laws, treaties, and public records, which makes it one of history's earliest "databases."
+"
 
 > *Tabularium: where the Republic kept its memory.*
 
