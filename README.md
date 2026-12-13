@@ -14,10 +14,6 @@
 ![Status](https://img.shields.io/badge/status-under%20construction-d4af37?style=for-the-badge)
 
 <br/>
-
-*Inspired by the Tabularium of ancient Rome, the public archive where the Republic kept its records.*
-*This one keeps yours, and lets you watch it work.*
-
 </div>
 
 ---
@@ -27,19 +23,6 @@
 Databases are usually invisible: rows in a file, queries in a terminal. **Tabularium makes them visible.**
 
 It's a desktop **visual database simulator** that shows how data is organized, stored, and managed through an interactive graphical interface. Instead of just reading about records and quantities, you can see and interact with them.
-
-```text
-   ┌───────────────────────────────────────────────┐
-   │   T A B U L A R I U M                         │
-   │  ─────────────────────────────────────────    │
-   │   ID    │  Item        │  Qty    │  Status    │
-   │  ───────┼──────────────┼─────────┼──────────  │
-   │   001   │  Scroll      │   42    │  ●         │
-   │   002   │  Wax Tablet  │   17    │  ●         │
-   │   003   │  Papyrus     │    0    │  ○         │
-   └───────────────────────────────────────────────┘
-        (illustrative concept, not a screenshot)
-```
 
 ---
 
