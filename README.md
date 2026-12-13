@@ -1,12 +1,3 @@
-<!--
-  ╔══════════════════════════════════════════════════════════╗
-  ║  Salve, curious wanderer.                                ║
-  ║  You found the hidden archive. Few readers look here.    ║
-  ║  "Scripta manent, verba volant" - spoken words fly away, ║
-  ║  written records remain. That's the whole idea.          ║
-  ╚══════════════════════════════════════════════════════════╝
--->
-
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:3b2a14,50:8c6a2f,100:d4af37&height=200&section=header&text=TABULARIUM&fontSize=64&fontColor=fff8e1&fontAlignY=38&desc=A%20Visual%20Database%20Simulator&descSize=20&descAlignY=60" alt="Tabularium banner" />
@@ -142,14 +133,3 @@ The Roman **Tabularium** stood on the Capitoline Hill, overlooking the Forum. It
 Now you know why this project has its name. ⚖️
 
 </details>
-
----
-
-<div align="center">
-
-**S · P · Q · R**
-*Senatus Populusque Rōmānus, and one very organized database.*
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:d4af37,50:8c6a2f,100:3b2a14&height=100&section=footer" alt="footer wave" />
-
-</div>
